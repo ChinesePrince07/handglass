@@ -19,6 +19,11 @@ if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
 
 # 2. Handglass itself (a uv "tool": its own private environment, on your PATH).
 Say '  Installing Handglass...'
+# Upgrading: a running Handglass locks its own files, so close it first.
+Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -match 'uv\\tools\\handglass\\|\\handglass(-app)?\.exe' } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Start-Sleep -Milliseconds 500
 # Windows PowerShell 5.1 turns a program's stderr into errors under 'Stop', so relax it here.
 $ErrorActionPreference = 'Continue'
 uv tool install --force --quiet --python 3.13 "git+$repo"
