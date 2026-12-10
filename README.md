@@ -29,12 +29,12 @@ In **PowerShell**:
 irm https://raw.githubusercontent.com/ChinesePrince07/handglass/main/install.ps1 | iex
 ```
 
-About a minute, no admin rights. Adds **Handglass** to the Start menu and desktop.
+Takes a minute. No admin rights needed. Puts **Handglass** in your Start menu & on your desktop.
 Manual: `uv tool install --python 3.13 git+https://github.com/ChinesePrince07/handglass`
 
 ## Setup (once)
 
-You need Windows 10/11, an iPhone on **iOS 27+**, [Apple Devices](https://apps.microsoft.com/detail/9NP83LWLPZ9K) (or iTunes) and a cable for the first connection.
+Works on Windows 10 and 11. Requires **iOS 27+** on your iPhone. Needs the [Apple Devices](https://apps.microsoft.com/detail/9NP83LWLPZ9K) app or iTunes. Needs a cable the first time you connect.
 
 1. Plug in the iPhone, unlock it, tap **Trust**.
 2. On the iPhone: **Settings → Privacy & Security → Developer Mode → On**, then restart. No switch? Run `handglass doctor --reveal`.
@@ -59,24 +59,24 @@ The first time you connect a device, it needs to be over cable so you can accept
 | <kbd>Ctrl</kbd>+<kbd>P</kbd> | Screenshot to Downloads |
 | <kbd>Ctrl</kbd>+<kbd>V</kbd> | Paste your PC clipboard |
 
-**More** (under the phone) has volume, mute, Siri, Control Center and Notifications. Close the window to quit.
+Click **More** below the phone to control volume, mute, activate Siri, open Control Center and Notifications. Close the window to quit.
 
 <br clear="right">
 
 ## Away from home (Tailscale)
 
-Your phone doesn't need to be near the PC. With [Tailscale](https://tailscale.com) (or another VPN) on both, Handglass connects straight to the iPhone wherever it is.
+Your iPhone doesn't need to be near your PC. If you've installed [Tailscale](https://tailscale.com) (or another VPN) on your iPhone and PC, you can connect directly to your iPhone from anywhere.
 
-1. Use Handglass once at home first. That pairs the PC with the phone for network use.
+1. First use Handglass at home, so it learns how to talk to your iPhone over a network.
 2. Find the iPhone's address: `tailscale status` (for example `100.64.0.7`, or its name, like `my-iphone`).
 3. Check it: `handglass doctor --host 100.64.0.7`
 4. Run it: `handglass start --host 100.64.0.7`
 
-To make the Start menu app use it too, set it once: `setx HANDGLASS_HOST 100.64.0.7`
+Then set it up once to also work when you run it from your Start menu, by running this: `setx HANDGLASS_HOST 100.64.0.7`
 
 ## Use it with AI agents
 
-Install the skill so your agent knows how to drive the phone safely:
+Install the skill so that your agent can drive your phone safely:
 
 | Agent | Command |
 |---|---|
@@ -84,7 +84,7 @@ Install the skill so your agent knows how to drive the phone safely:
 | **Codex, Cursor, Claude Code, others** | `npx skills add ChinesePrince07/handglass` |
 | **Anything else** | Point it at [`skills/handglass/SKILL.md`](skills/handglass/SKILL.md) |
 
-Then just ask. Prompts that work well:
+Then prompt your agent with things like:
 
 ```text
 Set up Handglass on this PC (github.com/ChinesePrince07/handglass), run `handglass doctor`, and walk me through anything marked FIX.
@@ -99,7 +99,7 @@ Use Handglass to test my app com.example.myapp: launch it, go through onboarding
 With Handglass, open Safari on my iPhone, load https://example.com, and check that the page fits the screen with no sideways scrolling.
 ```
 
-The skill makes the agent take a screenshot before and after every action. It never types passcodes and asks before sending, buying or deleting anything.
+The skill takes screenshots before & after each action it takes on your phone. It will never type in passcodes, and will always ask you before sending, buying, deleting etc.
 
 <details>
 <summary><b>CLI and HTTP API</b></summary>
@@ -124,16 +124,16 @@ Your iPhone streams the screen over cable or Wi-Fi, and Handglass decodes it on 
 
 Handglass does not unlock your phone by entering the passcode. If the device is locked or goes to sleep, it will indicate that on the screen and wait until you unlock it yourself.
 
-Other websites can't drive your phone through it. Network access is opt-in and needs a password: `handglass start --lan --password <long-password>`.
+Other websites cannot drive your phone using Handglass. Talking to Handglass over the network is opt-in and needs a password: `handglass start --lan --password <long-password>`.
 
 ## Troubleshooting
 
 Start with `handglass doctor`. Then:
 
-- **“iPhone not connected”**: unlock the phone and keep it awake; on Wi-Fi, plug the cable in once.
-- **“iPhone is asleep”**: unlock it yourself; the picture comes back.
+- **“iPhone not connected”**: try unlocking it and keeping it awake. If you're using Wi-Fi, try connecting via cable again.
+- **“iPhone is asleep”**: wake it up yourself and you'll start seeing its picture again.
 - **Wrong characters when typing**: iPhone **Settings → General → Keyboard → Hardware Keyboard**, pick your layout.
-- **Slow or blurry**: use the cable, or `handglass start --max-height 1200 --quality 70`.
+- **Slow or blurry**: try using a cable or lowering the quality: `handglass start --max-height 1200 --quality 70`.
 - **Logs**: `%LOCALAPPDATA%\Handglass\logs` (attach to issues).
 
 ## How it works
