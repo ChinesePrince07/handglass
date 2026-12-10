@@ -20,6 +20,7 @@ import struct
 import threading
 import time
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from importlib import resources
 
 import aiohttp
@@ -46,17 +47,23 @@ class Decoder(threading.Thread):
     """Decodes every HEVC access unit (reference frames need all of them) and encodes JPEGs
     for viewers at most `fps` times per second. Runs off the event loop."""
 
-    def __init__(self, on_jpeg, fps: int = 30, max_height: int = 1600, quality: int = 80) -> None:
+    def __init__(self, on_jpeg, fps: int = 60, max_height: int = 0, quality: int = 85, workers: int = 3) -> None:
         super().__init__(daemon=True, name="handglass-decoder")
         self.inbox: queue.Queue = queue.Queue(maxsize=240)
         self.on_jpeg = on_jpeg
         self.interval = 1.0 / fps
+        self._due = 0.0
+        self._pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="handglass-jpeg")
+        self._slots = threading.Semaphore(workers)
+        self._order = threading.Lock()
+        self._seq = self._published = 0
+        self.decoded = 0
+        self.encode_ms = 0.0  # moving average, for status
         self.max_height = max_height
         self.quality = quality
         self.ctx: av.CodecContext | None = None
         self.latest: av.VideoFrame | None = None
         self.size = (0, 0)
-        self._last_encode = 0.0
         self._got_key = False
 
     def configure(self, description: bytes) -> None:
@@ -99,14 +106,36 @@ class Decoder(threading.Thread):
             for frame in frames:
                 self.latest = frame
                 self.size = (frame.width, frame.height)
+                self.decoded += 1
                 now = time.monotonic()
-                if now - self._last_encode >= self.interval or self.inbox.empty():
-                    self._last_encode = now
-                    self.on_jpeg(self.encode(frame))
+                # Encode on a small thread pool (JPEG + colour conversion release the GIL), so
+                # full resolution keeps up at 60 fps. A busy pool means drop this frame, not queue it.
+                # fps cap as a budget, not a gap: decoder threads hand frames over in pairs,
+                # and a minimum gap would drop every second one.
+                if now >= self._due and self._slots.acquire(blocking=False):
+                    self._due = max(self._due, now - self.interval) + self.interval
+                    self._seq += 1
+                    self._pool.submit(self._encode_job, frame, self._seq)
+
+    def _encode_job(self, frame: av.VideoFrame, seq: int) -> None:
+        t0 = time.perf_counter()
+        try:
+            data = self.encode(frame)
+            self.encode_ms = self.encode_ms * 0.9 + (time.perf_counter() - t0) * 100
+        except Exception:  # noqa: BLE001 -- one bad frame must not kill the stream
+            log.exception("encode failed")
+            return
+        finally:
+            self._slots.release()
+        with self._order:
+            if seq <= self._published:  # a newer frame already went out
+                return
+            self._published = seq
+        self.on_jpeg(data)
 
     def encode(self, frame: av.VideoFrame) -> bytes:
         w, h = frame.width, frame.height
-        if h > self.max_height:
+        if self.max_height and h > self.max_height:
             w, h = round(w * self.max_height / h) // 2 * 2, self.max_height
         image = frame.to_image(width=w, height=h)
         out = io.BytesIO()
@@ -136,6 +165,7 @@ class Mirror:
         self.new_frame = asyncio.Event()
         self.clients: set[web.WebSocketResponse] = set()
         self.frames = 0
+        self.rates = {"sourceFps": 0, "fps": 0}
         self.had_viewer = False
         self.last_viewer_left = 0.0
         self.exit_when_closed = False
@@ -243,8 +273,18 @@ class Mirror:
         self.session = aiohttp.ClientSession()
         self.decoder.start()
         self._tasks.append(asyncio.create_task(self.supervise()))
+        self._tasks.append(asyncio.create_task(self._measure()))
         if self.exit_when_closed:
             self._tasks.append(asyncio.create_task(self._exit_when_closed()))
+
+    async def _measure(self) -> None:
+        """Frames per second from the iPhone (decoded) and to viewers (sent), over the last second."""
+        last = (self.decoder.decoded, self.frames)
+        while True:
+            await asyncio.sleep(1)
+            now = (self.decoder.decoded, self.frames)
+            self.rates = {"sourceFps": now[0] - last[0], "fps": now[1] - last[1]}
+            last = now
 
     async def _exit_when_closed(self) -> None:
         """App mode: quit a few seconds after the last window closes (a reload reconnects in time)."""
@@ -307,7 +347,7 @@ def build_app(mirror: Mirror) -> web.Application:
     async def status(request: web.Request) -> web.Response:
         w, h = mirror.decoder.size
         return web.json_response({**mirror.state, "frameWidth": w, "frameHeight": h,
-                                  "framesSent": mirror.frames, "viewers": len(mirror.clients),
+                                  "framesSent": mirror.frames, **mirror.rates, "encodeMs": round(mirror.decoder.encode_ms, 1), "viewers": len(mirror.clients),
                                   "connection": remote_host() or "usb-or-wifi"})
 
     async def socket(request: web.Request) -> web.WebSocketResponse:

@@ -248,9 +248,9 @@ def main(argv: list[str] | None = None) -> None:
     p = sub.add_parser("start", help="open the mirror")
     p.add_argument("--port", type=int, default=DEFAULT_PORT)
     p.add_argument("--no-window", action="store_true", help="run headless (for scripts and AI agents)")
-    p.add_argument("--fps", type=int, default=30, help="frames per second sent to the viewer (default 30)")
-    p.add_argument("--max-height", type=int, default=1600, help="viewer resolution cap in pixels (default 1600)")
-    p.add_argument("--quality", type=int, default=80, help="JPEG quality 40-95 (default 80)")
+    p.add_argument("--fps", type=int, default=60, help="max frames per second sent to the viewer (default 60)")
+    p.add_argument("--max-height", type=int, default=0, help="cap the picture height in pixels (default 0 = full resolution)")
+    p.add_argument("--quality", type=int, default=85, help="JPEG quality 40-95 (default 85)")
     p.add_argument("--lan", action="store_true", help="allow other devices on your network (needs --password)")
     p.add_argument("--password", help="password for --lan")
     p.add_argument("--host", default=os.environ.get("HANDGLASS_HOST"),

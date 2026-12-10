@@ -141,7 +141,7 @@ Start with `handglass doctor`. Then:
 - **“iPhone not connected”**: try unlocking it and keeping it awake. If you're using Wi-Fi, try connecting via cable again.
 - **“iPhone is asleep”**: wake it up yourself and you'll start seeing its picture again.
 - **Wrong characters when typing**: iPhone **Settings → General → Keyboard → Hardware Keyboard**, pick your layout.
-- **Slow or blurry**: try using a cable or lowering the quality: `handglass start --max-height 1200 --quality 70`.
+- **Slow or choppy**: try using a cable. Handglass sends full resolution at up to 60 fps by default; on a slow PC or link, lower it: `handglass start --max-height 1600 --fps 30`.
 - **Logs**: `%LOCALAPPDATA%\Handglass\logs` on Windows, `~/.local/share/Handglass/logs` on Linux (attach to issues).
 
 ## How it works
