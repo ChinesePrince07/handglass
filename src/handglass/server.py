@@ -286,7 +286,10 @@ def build_app(mirror: Mirror) -> web.Application:
                     ok = hmac.compare_digest(given.encode(), mirror.password.encode())
             if not ok:
                 raise web.HTTPUnauthorized(headers={"WWW-Authenticate": 'Basic realm="Handglass"'})
-        return await handler(request)
+        try:
+            return await handler(request)
+        except (KeyError, TypeError, json.JSONDecodeError) as exc:  # malformed client input
+            raise web.HTTPBadRequest(text=f"bad request: missing or invalid {exc}") from exc
 
     async def page(request: web.Request) -> web.Response:
         name = request.match_info.get("name") or "index.html"
@@ -353,7 +356,10 @@ def build_app(mirror: Mirror) -> web.Application:
         data = await request.json()
         w, h = mirror.decoder.size
         x, y = to_hid(data["x"], w), to_hid(data["y"], h)
-        await mirror.device("/touch", json.dumps({"type": "tap", "x": x, "y": y}).encode())
+        # press + release like a finger; the engine's own "tap" stops working after a session restart
+        await mirror.device("/touch", json.dumps({"type": "contact", "x": x, "y": y}).encode())
+        await asyncio.sleep(0.06)
+        await mirror.device("/touch", json.dumps({"type": "release", "x": x, "y": y}).encode())
         return web.json_response({"ok": True, "x": x, "y": y})
 
     async def swipe(request: web.Request) -> web.Response:

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "handglass",
+  "description": "Handglass: drive a real iPhone from Windows.",
+  "owner": { "name": "Andy Zhang", "url": "https://github.com/ChinesePrince07" },
+  "plugins": [
+    {
+      "name": "handglass",
+      "description": "See and control a real iPhone from a Windows PC.",
+      "source": "./",
+      "category": "development"
+    }
+  ]
+}

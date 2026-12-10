@@ -1,0 +1,44 @@
+---
+name: handglass
+description: See and control a real iPhone from a Windows PC with Handglass (screenshot, tap, swipe, type, press buttons, launch apps, clipboard). Use when the user asks to check, test, debug or operate something on their iPhone from Windows.
+---
+
+# Handglass: drive a real iPhone from Windows
+
+Handglass mirrors an iPhone (iOS 27+) to Windows and gives you a CLI plus an HTTP API on `http://127.0.0.1:7417`.
+
+## 1. Make sure it runs
+
+```powershell
+handglass status
+```
+
+- `not running`: start it in the background with `handglass start --no-window`, then poll `status` every 2 s (up to 45 s).
+- `handglass` not found: it isn't installed. Ask the user before installing; then run
+  `irm https://raw.githubusercontent.com/ChinesePrince07/handglass/main/install.ps1 | iex`.
+- `"state": "offline"`: run `handglass doctor` and show the user the `FIX` lines. Setup steps (cable, Trust, Developer Mode) are the user's to do.
+- `"state": "asleep"`: ask the user to unlock the phone. Never try to unlock it yourself.
+
+Ready when `"state": "live"`.
+
+## 2. Look, act, look again
+
+```powershell
+handglass shot screen.png             # full-resolution PNG; read it before acting
+handglass tap X Y                     # 0-1 fractions (0.5 0.5 = centre) or screenshot pixels
+handglass swipe X1 Y1 X2 Y2 [MS]      # 0.5 0.75 0.5 0.3 scrolls down the page
+handglass type "text"                 # ASCII only; tap a text field first
+handglass press home                  # home | lock | volume-up | volume-down | mute | siri
+handglass launch "Settings"           # app name or bundle id; `handglass apps [filter]` lists them
+```
+
+- Take a new screenshot after every action. Wait ~1 s after launching an app or navigating.
+- Prefer `launch` over hunting for icons on the home screen.
+- Non-ASCII text: `POST /api/device/clipboard {"text": "..."}`, then long-press the field and tap Paste.
+- To go back: swipe from the left edge (`swipe 0.01 0.5 0.6 0.5`) or tap the top-left back button.
+
+## Rules
+
+- Never type a passcode, password, PIN or one-time code. Stop and ask the user.
+- Ask before anything that sends, posts, buys, deletes or changes account settings.
+- The screen can show private messages and notifications. Report only what the task needs, and don't save screenshots outside the task.

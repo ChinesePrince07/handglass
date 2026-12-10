@@ -1,0 +1,27 @@
+# Handglass: notes for coding agents
+
+Windows app that mirrors and controls an iPhone (iOS 27+). Python 3.11+, aiohttp, PyAV, pymobiledevice3.
+
+## Layout
+
+- `src/handglass/engine.py`: runs `pymobiledevice3 developer core-device display serve-web` on a loopback port.
+- `src/handglass/server.py`: reads its HEVC stream, decodes with PyAV, serves JPEG frames on `/ws` and the `/api/*` routes.
+- `src/handglass/cli.py`: `handglass` commands; `--app` mode quits when the last window closes.
+- `src/handglass/web/`: the viewer (plain HTML/CSS/JS, no build step).
+- `skills/handglass/SKILL.md` + `.claude-plugin/`: the agent skill and Claude Code plugin.
+- `install.ps1`: one-line installer (uv tool + Start menu shortcut).
+
+## Develop
+
+```powershell
+uv sync --python 3.13
+uv run python tools/check.py      # self-check, no iPhone needed; must print "ok"
+uv run handglass start -v         # needs a connected iPhone
+```
+
+## Rules
+
+- Keep `install.ps1` working on Windows PowerShell 5.1.
+- Anything that can touch the phone stays on 127.0.0.1 unless `--lan --password` is given; keep the origin check.
+- Never add code that enters a passcode or bypasses the lock screen.
+- Public screenshots and videos: only screens with no personal data (Calculator, Clock).

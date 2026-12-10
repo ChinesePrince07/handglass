@@ -1,0 +1,10 @@
+{
+  "name": "handglass",
+  "description": "See and control a real iPhone from a Windows PC: screenshot, tap, swipe, type, press buttons, launch apps.",
+  "version": "1.0.0",
+  "author": { "name": "Andy Zhang", "url": "https://github.com/ChinesePrince07" },
+  "homepage": "https://github.com/ChinesePrince07/handglass",
+  "repository": "https://github.com/ChinesePrince07/handglass",
+  "license": "GPL-3.0-or-later",
+  "keywords": ["iphone", "ios", "windows", "mirroring", "automation"]
+}
