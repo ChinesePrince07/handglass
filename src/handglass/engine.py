@@ -38,15 +38,33 @@ def free_port() -> int:
 HOST_ENV = "PYMOBILEDEVICE3_REMOTEPAIRING_HOST"  # every pymobiledevice3 command we run honours it
 
 
+_fallback_host = ""  # from --host: used only while the iPhone isn't on USB or the local network
+
+
 def remote_host() -> str:
-    """The iPhone's address when connecting directly (e.g. its Tailscale IP), else ''."""
+    """The address the current connection uses (e.g. the iPhone's Tailscale IP), else '' (USB/local Wi-Fi)."""
     return os.environ.get(HOST_ENV, "")
 
 
 def use_remote_host(host: str | None) -> None:
-    """Reach the iPhone at HOST:PORT (RemotePairing, default port 49152) instead of via USB/Wi-Fi discovery."""
+    """Remember HOST:PORT (RemotePairing, default port 49152) as the way to reach an iPhone that is away."""
+    global _fallback_host
     if host:
+        _fallback_host = host
         os.environ[HOST_ENV] = host
+
+
+def choose_route() -> str:
+    """Prefer USB / local Wi-Fi when the iPhone is there (faster, survives network changes);
+    otherwise the --host address. Returns the route name for logs and status."""
+    if not _fallback_host:
+        return "usb-or-wifi"
+    os.environ.pop(HOST_ENV, None)
+    with contextlib.suppress(subprocess.TimeoutExpired, OSError):
+        if '"ConnectionType"' in run_pmd("usbmux", "list", timeout=15).stdout:
+            return "usb-or-wifi"
+    os.environ[HOST_ENV] = _fallback_host
+    return _fallback_host
 
 
 def pmd_command(*args: str) -> list[str]:
@@ -73,13 +91,16 @@ class Engine:
 
     async def start(self) -> None:
         await self.stop()
-        log.info("starting device engine on port %d", self.port)
+        route = await asyncio.to_thread(choose_route)
+        log.info("starting device engine on port %d via %s", self.port, route)
         logfile = open(self.log_path, "ab")  # noqa: SIM115 -- owned by the child for its lifetime
         self.process = await asyncio.create_subprocess_exec(
-            *pmd_command("developer", "core-device", "display", "serve-web",
-                         "--bind", "127.0.0.1", "--http-port", str(self.port), "--no-audio"),
+            sys.executable, "-m", "handglass.engine_main", "developer", "core-device", "display", "serve-web",
+            "--bind", "127.0.0.1", "--http-port", str(self.port), "--no-audio",
             stdout=logfile, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-            env=dict(os.environ, PYTHONUTF8="1"),
+            # remote links (Tailscale, cellular) lose packets for seconds at a time: be patient
+            env=dict(os.environ, PYTHONUTF8="1", **({} if not remote_host() or "HANDGLASS_STALL_SECS" in os.environ
+                                                    else {"HANDGLASS_STALL_SECS": "12"})),
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         logfile.close()

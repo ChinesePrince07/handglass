@@ -80,6 +80,8 @@ Your iPhone doesn't need to be near your PC. If you've installed [Tailscale](htt
 3. Check it: `handglass doctor --host 100.64.0.7`
 4. Run it: `handglass start --host 100.64.0.7`
 
+With `--host` set, Handglass still uses the cable or your home Wi-Fi whenever the iPhone is there, and switches to Tailscale only when it isn't.
+
 Then set it up once to also work when you run it from your Start menu, by running this: `setx HANDGLASS_HOST 100.64.0.7` (Linux: add `export HANDGLASS_HOST=100.64.0.7` to `~/.profile`)
 
 ## Use it with AI agents
@@ -141,6 +143,8 @@ Start with `handglass doctor`. Then:
 - **“iPhone not connected”**: try unlocking it and keeping it awake. If you're using Wi-Fi, try connecting via cable again.
 - **“iPhone is asleep”**: wake it up yourself and you'll start seeing its picture again.
 - **Wrong characters when typing**: iPhone **Settings → General → Keyboard → Hardware Keyboard**, pick your layout.
+- **iPhone keyboard missing**: while you type from the PC, iOS treats it as a hardware keyboard and hides the on-screen one, like with a Bluetooth keyboard. It comes back after Handglass reconnects.
+- **Keeps freezing after many reconnects**: restart the iPhone. Its screen-sharing service can get stuck.
 - **Slow or choppy**: try using a cable. Handglass sends full resolution at up to 60 fps by default; on a slow PC or link, lower it: `handglass start --max-height 1600 --fps 30`.
 - **Logs**: `%LOCALAPPDATA%\Handglass\logs` on Windows, `~/.local/share/Handglass/logs` on Linux (attach to issues).
 

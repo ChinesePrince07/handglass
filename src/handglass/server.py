@@ -166,6 +166,7 @@ class Mirror:
         self.clients: set[web.WebSocketResponse] = set()
         self.frames = 0
         self.rates = {"sourceFps": 0, "fps": 0}
+        self.silent_since = 0.0
         self.had_viewer = False
         self.last_viewer_left = 0.0
         self.exit_when_closed = False
@@ -184,7 +185,7 @@ class Mirror:
         if self.state["state"] != "live":
             self.set_state(state="live", message="")
             # The device opens its input channel lazily and drops the first event that
-            # triggers it; an empty key state wakes it without touching anything.
+            # triggers it; a lone touch release wakes it without touching anything.
             asyncio.ensure_future(self._warm_input())
         self.new_frame.set()
         self.new_frame = asyncio.Event()
@@ -216,9 +217,8 @@ class Mirror:
                 await self._read_stream()
             except (aiohttp.ClientError, asyncio.TimeoutError, ConnectionError) as exc:
                 log.info("stream interrupted: %s", exc)
-            if self.engine.alive():
-                self.set_state(state="connecting", message="Reconnecting...")
-                await asyncio.sleep(1)
+            if self.engine.alive():  # the engine restarted its stream: reattach quietly
+                await asyncio.sleep(0.3)
             else:
                 self.set_state(state="offline", message=self.engine.explain_failure())
                 await asyncio.sleep(backoff)
@@ -234,7 +234,8 @@ class Mirror:
         async with self.session.get(self.engine.base + "/stream.bin", timeout=timeout) as resp:
             if resp.status != 200:
                 raise ConnectionError(f"stream answered {resp.status}")
-            self.set_state(state="connecting", message="Waiting for the first frame...")
+            if self.state["state"] != "live":
+                self.set_state(state="connecting", message="Waiting for the first frame...")
             buf = bytearray()
             async for chunk in resp.content.iter_any():
                 buf += chunk
@@ -251,13 +252,20 @@ class Mirror:
                     elif kind == ONLINE:
                         info = json.loads(data)
                         if not info.get("online", True):
-                            self.set_state(state="asleep", message="iPhone screen is off or locked. Wake it to continue.")
+                            self.silent_since = self.silent_since or time.monotonic()
+                            self.set_state(state="connecting", message="Waiting for the iPhone... "
+                                           "Keep it awake; on Wi-Fi or cellular this can take a few seconds.")
+                        else:
+                            self.silent_since = 0.0
+                        if info.get("online", True) and self.state["state"] == "connecting" and self.frames:
+                            self.set_state(state="live", message="")
                     else:
                         self.decoder.feed(kind, data)
 
     async def _warm_input(self) -> None:
         with contextlib.suppress(Exception):
-            await self.device("/key", b'{"usages": []}')
+            # Not /key: that registers a hardware keyboard and iOS hides its on-screen one.
+            await self.device("/touch", b'{"type": "release", "x": 0, "y": 0}')
 
     async def device(self, path: str, body: bytes | None = None, method: str = "POST"):
         """Forward a request to the engine; returns (status, body bytes)."""
@@ -285,6 +293,12 @@ class Mirror:
             now = (self.decoder.decoded, self.frames)
             self.rates = {"sourceFps": now[0] - last[0], "fps": now[1] - last[1]}
             last = now
+            # Silent too long: the engine's tunnel is dead (e.g. the phone moved from cellular to
+            # Wi-Fi), and its own stream restarts reuse it. A fresh engine opens a new tunnel.
+            if self.silent_since and time.monotonic() - self.silent_since > 30:
+                log.info("iPhone silent for 30 s; restarting the device engine")
+                self.silent_since = 0.0
+                await self.engine.stop()
 
     async def _exit_when_closed(self) -> None:
         """App mode: quit a few seconds after the last window closes (a reload reconnects in time)."""
