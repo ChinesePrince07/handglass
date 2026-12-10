@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Handglass</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main class="stage">
+  <div class="phone" id="phone">
+    <canvas id="screen" tabindex="0" aria-label="iPhone screen. Click to tap, drag to swipe, type to use the keyboard."></canvas>
+    <div class="overlay" id="overlay">
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="overlay-title" id="overlay-title">Starting Handglass</p>
+      <p class="overlay-text" id="overlay-text">Looking for your iPhone...</p>
+    </div>
+  </div>
+
+  <nav class="dock" aria-label="iPhone controls">
+    <button data-act="home" title="Home (Ctrl+H, or right-click the screen)">
+      <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="4"/></svg><span>Home</span></button>
+    <button data-act="switcher" title="App Switcher (Ctrl+Tab)">
+      <svg viewBox="0 0 24 24"><rect x="3" y="7" width="9" height="12" rx="2"/><rect x="12" y="5" width="9" height="12" rx="2"/></svg><span>Apps</span></button>
+    <button data-act="lock" title="Lock / wake (Ctrl+L)">
+      <svg viewBox="0 0 24 24"><rect x="6" y="10" width="12" height="10" rx="2"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg><span>Lock</span></button>
+    <span class="sep"></span>
+    <button data-act="shot" title="Save a screenshot (Ctrl+P)">
+      <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Shot</span></button>
+    <button data-act="paste" title="Send your PC clipboard text to the iPhone clipboard">
+      <svg viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3h6v2"/></svg><span>Paste</span></button>
+    <button data-act="more" title="More controls" aria-expanded="false" aria-controls="more">
+      <svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg><span>More</span></button>
+  </nav>
+
+  <div class="more" id="more" hidden>
+    <button data-act="volume-down">Volume −</button>
+    <button data-act="volume-up">Volume +</button>
+    <button data-act="mute">Mute</button>
+    <button data-act="siri">Siri</button>
+    <button data-act="control">Control Center</button>
+    <button data-act="notifications">Notifications</button>
+    <button data-act="help">Shortcuts</button>
+  </div>
+
+  <footer class="status"><span class="dot" id="dot"></span><span id="status-text">Connecting</span><span class="fps" id="fps"></span></footer>
+</main>
+
+<div class="help" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="help-title">
+  <div class="help-card">
+    <h2 id="help-title">Using Handglass</h2>
+    <dl>
+      <dt>Click</dt><dd>Tap</dd>
+      <dt>Click and drag</dt><dd>Swipe or scroll</dd>
+      <dt>Mouse wheel</dt><dd>Scroll the page under the pointer</dd>
+      <dt>Right-click</dt><dd>Home</dd>
+      <dt>Type</dt><dd>Goes to the iPhone keyboard while the screen has focus</dd>
+      <dt>Ctrl+H / Ctrl+L</dt><dd>Home / Lock</dd>
+      <dt>Ctrl+Tab</dt><dd>App Switcher</dd>
+      <dt>Ctrl+P</dt><dd>Screenshot</dd>
+      <dt>Ctrl+V</dt><dd>Paste your PC clipboard on the iPhone</dd>
+    </dl>
+    <button class="close" id="help-close">Done</button>
+  </div>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

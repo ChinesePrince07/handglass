@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "handglass"
+version = "1.0.0"
+description = "Mirror and control your iPhone from a Windows PC: live screen, mouse, keyboard and clipboard, over USB or Wi-Fi."
+readme = "README.md"
+license = "GPL-3.0-or-later"
+requires-python = ">=3.11,<3.15"
+authors = [{ name = "Andy Zhang" }]
+keywords = ["iphone", "ios", "mirroring", "windows", "screen", "remote-control", "pymobiledevice3"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Web Environment",
+  "Intended Audience :: Developers",
+  "Intended Audience :: End Users/Desktop",
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Python :: 3",
+  "Topic :: Desktop Environment",
+  "Topic :: Software Development :: Testing",
+]
+dependencies = [
+  "pymobiledevice3==11.75.0",
+  "av>=14",
+  "pillow>=11",
+  "aiohttp>=3.10",
+]
+
+[project.urls]
+Homepage = "https://github.com/ChinesePrince07/handglass"
+Issues = "https://github.com/ChinesePrince07/handglass/issues"
+
+[project.scripts]
+handglass = "handglass.cli:main"
+
+[project.gui-scripts]
+handglass-app = "handglass.cli:app_main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/handglass"]

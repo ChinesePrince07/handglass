@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+dist/
+demo-out/
+docs/frames/
+spike/
+uv.lock
