@@ -36,6 +36,12 @@ log = logging.getLogger("handglass")
 KEY, DELTA, KEY_RESET, CONFIG, ROTATION, ONLINE = range(6)
 
 
+async def _quiet(coro) -> None:
+    """Fire-and-forget send to a viewer that may already be gone."""
+    with contextlib.suppress(ConnectionError, aiohttp.ClientConnectionResetError):
+        await coro
+
+
 class Decoder(threading.Thread):
     """Decodes every HEVC access unit (reference frames need all of them) and encodes JPEGs
     for viewers at most `fps` times per second. Runs off the event loop."""
@@ -158,7 +164,7 @@ class Mirror:
         message = json.dumps({"type": "status", **self.state})
         for ws in list(self.clients):
             if not ws.closed:
-                asyncio.ensure_future(ws.send_str(message))
+                asyncio.ensure_future(_quiet(ws.send_str(message)))
 
     async def supervise(self) -> None:
         """Keep the device engine and the stream alive; recover from unplugging, sleep and errors."""
@@ -298,7 +304,7 @@ def build_app(mirror: Mirror) -> web.Application:
     async def status(request: web.Request) -> web.Response:
         w, h = mirror.decoder.size
         return web.json_response({**mirror.state, "frameWidth": w, "frameHeight": h,
-                                  "framesSent": mirror.frames})
+                                  "framesSent": mirror.frames, "viewers": len(mirror.clients)})
 
     async def socket(request: web.Request) -> web.WebSocketResponse:
         ws = web.WebSocketResponse(heartbeat=20, max_msg_size=1 << 20)
@@ -314,7 +320,10 @@ def build_app(mirror: Mirror) -> web.Application:
                     await mirror.new_frame.wait()
                     continue
                 sent = mirror.seq
-                await ws.send_bytes(mirror.jpeg)  # a slow viewer just skips to the newest frame
+                try:
+                    await ws.send_bytes(mirror.jpeg)  # a slow viewer just skips to the newest frame
+                except (ConnectionError, aiohttp.ClientConnectionResetError):
+                    return  # viewer went away mid-send
 
         task = asyncio.create_task(pump())
         mirror.had_viewer = True
