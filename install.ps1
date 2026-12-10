@@ -13,14 +13,17 @@ Say "`n  Handglass  -  your iPhone, on your PC`n" 'White'
 # 1. uv: a small, fast Python installer. It brings its own Python, so nothing else is needed.
 if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
     Say '  Installing uv (Python manager)...'
-    powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://astral.sh/uv/install.ps1 | iex" | Out-Null
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://astral.sh/uv/install.ps1 | iex" *> $null
     $env:Path = "$env:USERPROFILE\.local\bin;$env:Path"
 }
 
 # 2. Handglass itself (a uv "tool": its own private environment, on your PATH).
 Say '  Installing Handglass...'
-uv tool install --force --python 3.13 "git+$repo" 2>&1 | Out-Null
-if ($LASTEXITCODE -ne 0) { Say '  Install failed. Run: uv tool install --python 3.13 git+' + $repo 'Red'; exit 1 }
+# Windows PowerShell 5.1 turns a program's stderr into errors under 'Stop', so relax it here.
+$ErrorActionPreference = 'Continue'
+uv tool install --force --quiet --python 3.13 "git+$repo"
+$ErrorActionPreference = 'Stop'
+if ($LASTEXITCODE -ne 0) { Say "  Install failed. Try: uv tool install --python 3.13 git+$repo" 'Red'; return }
 $bin = (uv tool dir --bin).Trim()
 $app = Join-Path $bin 'handglass-app.exe'
 
