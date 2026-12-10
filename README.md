@@ -22,6 +22,14 @@ Handglass turns your iPhone into a window on your Windows PC, similar to iPhone 
 
 I built Handglass because I kept getting distracted by my phone while working on my computer. It lets me interact with my phone without picking it up, and it’s also great for automating tasks on a real device from scripts or AI agents (there’s a tiny CLI for that).
 
+## What it's for
+
+If you are building or studying iPhone apps, Handglass will be very useful to you.
+
+- **Debug your app.** You can debug your own app on your iPhone with your PC. You can watch it run on your PC at full speed, or you can click through to find the flow that causes the issue. Or you can take full-res screenshots for the bug report.
+- **Let AI agents use real apps.** You can let AI agents (e.g., Claude Code, Codex, Cursor) use real-world apps. They can click through all screens for you, take a screenshot for each screen, and tell you how the app is composed.
+- **Learn from great apps.** You can learn from the apps you like. You can let an AI agent walk through the apps and tell you about the layout, spacing and components, etc.
+
 ## Install
 
 **Windows** (PowerShell):
@@ -96,17 +104,27 @@ Install the skill so that your agent can drive your phone safely:
 
 Then prompt your agent with things like:
 
+**Debug your app**
+```text
+Use Handglass to launch my app com.example.myapp on my iPhone. Reproduce this bug: <what goes wrong>. Screenshot every step and tell me exactly which screen and action it breaks on.
+```
+```text
+Use Handglass to walk through my app's onboarding and settings. List anything that looks broken, cut off or misaligned, with screenshots. Stop before any sign-in or payment.
+```
+
+**Learn how an app works**
+```text
+Use Handglass to explore the <App> app on my iPhone. Map every main screen and how you get there, screenshot each one, and write it up as a screen map.
+```
+
+**Study a layout**
+```text
+Use Handglass to open <App> and screenshot its home and settings screens. Describe the layout: hierarchy, spacing, type sizes and components, so I can build a similar screen in SwiftUI.
+```
+
+**Set it up**
 ```text
 Set up Handglass on this PC (github.com/ChinesePrince07/handglass), run `handglass doctor`, and walk me through anything marked FIX.
-```
-```text
-Use Handglass to open Settings on my iPhone and tell me the battery maximum capacity.
-```
-```text
-Use Handglass to test my app com.example.myapp: launch it, go through onboarding, screenshot every screen, and list anything that looks broken. Stop before any sign-in or payment.
-```
-```text
-With Handglass, open Safari on my iPhone, load https://example.com, and check that the page fits the screen with no sideways scrolling.
 ```
 
 The skill takes screenshots before & after each action it takes on your phone. It will never type in passcodes, and will always ask you before sending, buying, deleting etc.

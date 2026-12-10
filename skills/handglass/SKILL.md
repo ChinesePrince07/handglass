@@ -1,6 +1,6 @@
 ---
 name: handglass
-description: See and control a real iPhone from a Windows or Linux PC with Handglass (screenshot, tap, swipe, type, press buttons, launch apps, clipboard). Use when the user asks to check, test, debug or operate something on their iPhone from Windows or Linux.
+description: See and control a real iPhone from a Windows or Linux PC with Handglass (screenshot, tap, swipe, type, press buttons, launch apps, clipboard). Use when the user asks to debug or test an iPhone app, explore how an app works, map its screens, study its layout, or otherwise operate their iPhone from Windows or Linux.
 ---
 
 # Handglass: drive a real iPhone from a PC
@@ -44,3 +44,9 @@ handglass launch "Settings"           # app name or bundle id; `handglass apps [
 - Never type a passcode, password, PIN or one-time code. Stop and ask the user.
 - Ask before anything that sends, posts, buys, deletes or changes account settings.
 - The screen can show private messages and notifications. Report only what the task needs, and don't save screenshots outside the task.
+
+## Common jobs
+
+- **Debug an app**: launch it by bundle id, reproduce the steps the user gave, screenshot each step, report the exact screen and action where it breaks.
+- **Map an app**: from the first screen, visit each tab and main entry point, screenshot it, note how you got there (tap targets, gestures), and go back before moving on. Write a screen map.
+- **Study a layout**: for each screen asked about, describe hierarchy, spacing, type sizes, colors and components from the full-resolution screenshot. Use it as reference; don't copy logos or proprietary content.
