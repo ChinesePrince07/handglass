@@ -1,11 +1,11 @@
 ---
 name: handglass
-description: See and control a real iPhone from a Windows PC with Handglass (screenshot, tap, swipe, type, press buttons, launch apps, clipboard). Use when the user asks to check, test, debug or operate something on their iPhone from Windows.
+description: See and control a real iPhone from a Windows or Linux PC with Handglass (screenshot, tap, swipe, type, press buttons, launch apps, clipboard). Use when the user asks to check, test, debug or operate something on their iPhone from Windows or Linux.
 ---
 
-# Handglass: drive a real iPhone from Windows
+# Handglass: drive a real iPhone from a PC
 
-Handglass mirrors an iPhone (iOS 27+) to Windows and gives you a CLI plus an HTTP API on `http://127.0.0.1:7417`.
+Handglass mirrors an iPhone (iOS 27+) to Windows or Linux and gives you a CLI plus an HTTP API on `http://127.0.0.1:7417`.
 
 ## 1. Make sure it runs
 
@@ -15,7 +15,8 @@ handglass status
 
 - `not running`: start it in the background with `handglass start --no-window`, then poll `status` every 2 s (up to 45 s).
 - `handglass` not found: it isn't installed. Ask the user before installing; then run
-  `irm https://raw.githubusercontent.com/ChinesePrince07/handglass/main/install.ps1 | iex`.
+  `irm https://raw.githubusercontent.com/ChinesePrince07/handglass/main/install.ps1 | iex` (Windows) or
+  `curl -LsSf https://raw.githubusercontent.com/ChinesePrince07/handglass/main/install.sh | sh` (Linux).
 - `"state": "offline"`: run `handglass doctor` and show the user the `FIX` lines. Setup steps (cable, Trust, Developer Mode) are the user's to do.
 - `"state": "asleep"`: ask the user to unlock the phone. Never try to unlock it yourself.
 - Phone not near the PC: if both are on Tailscale, use `handglass start --no-window --host <iphone-tailscale-ip>` (from `tailscale status`); check with `handglass doctor --host <ip>`.

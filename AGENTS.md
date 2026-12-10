@@ -1,6 +1,6 @@
 # Handglass: notes for coding agents
 
-Windows app that mirrors and controls an iPhone (iOS 27+). Python 3.11+, aiohttp, PyAV, pymobiledevice3.
+Windows and Linux app that mirrors and controls an iPhone (iOS 27+). Python 3.11+, aiohttp, PyAV, pymobiledevice3.
 
 ## Layout
 
@@ -9,7 +9,7 @@ Windows app that mirrors and controls an iPhone (iOS 27+). Python 3.11+, aiohttp
 - `src/handglass/cli.py`: `handglass` commands; `--app` mode quits when the last window closes.
 - `src/handglass/web/`: the viewer (plain HTML/CSS/JS, no build step).
 - `skills/handglass/SKILL.md` + `.claude-plugin/`: the agent skill and Claude Code plugin.
-- `install.ps1`: one-line installer (uv tool + Start menu shortcut).
+- `install.ps1` / `install.sh`: one-line installers (uv tool + Start menu or app-menu entry). Keep install.ps1 working on Windows PowerShell 5.1 and install.sh POSIX sh.
 
 ## Develop
 

@@ -77,7 +77,8 @@ def open_window(url: str) -> None:
     names = [r"Microsoft\Edge\Application\msedge.exe", r"Microsoft\Edge Beta\Application\msedge.exe",
              r"Google\Chrome\Application\chrome.exe", r"Google\Chrome Beta\Application\chrome.exe",
              r"Google\Chrome SxS\Application\chrome.exe", r"BraveSoftware\Brave-Browser\Application\brave.exe"]
-    candidates = [shutil.which("msedge"), shutil.which("chrome")] + \
+    linux = ["microsoft-edge", "google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "brave-browser"]
+    candidates = [shutil.which("msedge"), shutil.which("chrome")] + [shutil.which(n) for n in linux] + \
                  [os.path.join(r, n) for n in names for r in roots if r]
     for exe in candidates:
         if exe and Path(exe).exists():
@@ -157,6 +158,10 @@ def doctor(args: argparse.Namespace) -> None:
         running = "RUNNING" in service.stdout or "AppleMobileDeviceProcess" in procs.stdout
         line(running, "Apple's iPhone driver is running",
              "Install Apple Devices from the Microsoft Store (or iTunes), then reconnect the iPhone.")
+    else:  # Linux: USB goes through usbmuxd
+        line(Path("/var/run/usbmuxd").exists(), "usbmuxd (the iPhone USB service) is running",
+             "Install and start it: sudo apt install usbmuxd (Fedora: sudo dnf install usbmuxd), then replug the "
+             "iPhone. No USB? Use a direct connection instead: handglass doctor --host <iphone-ip>")
     found = run_pmd("usbmux", "list", timeout=30)
     try:
         devices = json.loads(found.stdout or "[]")

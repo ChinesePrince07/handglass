@@ -4,9 +4,10 @@
 
 # Handglass
 
-**Your iPhone, in a window on your Windows PC. For you and your AI agents.**
+**Your iPhone, in a window on your Windows or Linux PC. For you and your AI agents.**
 
 [![Windows 10 / 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0b0c0e?style=flat-square&logo=windows&logoColor=white)](#install)
+[![Linux](https://img.shields.io/badge/Linux-supported-0b0c0e?style=flat-square&logo=linux&logoColor=white)](#install)
 [![iOS 27+](https://img.shields.io/badge/iOS-27%2B-0b0c0e?style=flat-square&logo=apple&logoColor=white)](#setup-once)
 [![Agent skill](https://img.shields.io/badge/agent%20skill-Claude%20Code%20%7C%20Codex%20%7C%20Cursor-0b0c0e?style=flat-square)](#use-it-with-ai-agents)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-0b0c0e?style=flat-square)](LICENSE)
@@ -23,18 +24,25 @@ I built Handglass because I kept getting distracted by my phone while working on
 
 ## Install
 
-In **PowerShell**:
+**Windows** (PowerShell):
 
 ```powershell
 irm https://raw.githubusercontent.com/ChinesePrince07/handglass/main/install.ps1 | iex
 ```
 
-Takes a minute. No admin rights needed. Puts **Handglass** in your Start menu & on your desktop.
+**Linux** (terminal):
+
+```sh
+curl -LsSf https://raw.githubusercontent.com/ChinesePrince07/handglass/main/install.sh | sh
+```
+
+Takes a minute. No admin rights needed. Puts **Handglass** in your Start menu & on your desktop (on Linux, in your app menu).
 Manual: `uv tool install --python 3.13 git+https://github.com/ChinesePrince07/handglass`
 
 ## Setup (once)
 
 Works on Windows 10 and 11. Requires **iOS 27+** on your iPhone. Needs the [Apple Devices](https://apps.microsoft.com/detail/9NP83LWLPZ9K) app or iTunes. Needs a cable the first time you connect.
+On Linux, USB needs `usbmuxd` (`sudo apt install usbmuxd`); with a [direct connection](#away-from-home-tailscale) you don't need USB at all.
 
 1. Plug in the iPhone, unlock it, tap **Trust**.
 2. On the iPhone: **Settings → Privacy & Security → Developer Mode → On**, then restart. No switch? Run `handglass doctor --reveal`.
@@ -72,7 +80,7 @@ Your iPhone doesn't need to be near your PC. If you've installed [Tailscale](htt
 3. Check it: `handglass doctor --host 100.64.0.7`
 4. Run it: `handglass start --host 100.64.0.7`
 
-Then set it up once to also work when you run it from your Start menu, by running this: `setx HANDGLASS_HOST 100.64.0.7`
+Then set it up once to also work when you run it from your Start menu, by running this: `setx HANDGLASS_HOST 100.64.0.7` (Linux: add `export HANDGLASS_HOST=100.64.0.7` to `~/.profile`)
 
 ## Use it with AI agents
 
@@ -134,7 +142,7 @@ Start with `handglass doctor`. Then:
 - **“iPhone is asleep”**: wake it up yourself and you'll start seeing its picture again.
 - **Wrong characters when typing**: iPhone **Settings → General → Keyboard → Hardware Keyboard**, pick your layout.
 - **Slow or blurry**: try using a cable or lowering the quality: `handglass start --max-height 1200 --quality 70`.
-- **Logs**: `%LOCALAPPDATA%\Handglass\logs` (attach to issues).
+- **Logs**: `%LOCALAPPDATA%\Handglass\logs` on Windows, `~/.local/share/Handglass/logs` on Linux (attach to issues).
 
 ## How it works
 
