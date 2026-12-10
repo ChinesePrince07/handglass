@@ -28,7 +28,7 @@ from aiohttp import web
 from PIL import Image
 
 from . import __version__, keys
-from .engine import Engine, run_pmd
+from .engine import Engine, remote_host, run_pmd
 
 log = logging.getLogger("handglass")
 
@@ -307,7 +307,8 @@ def build_app(mirror: Mirror) -> web.Application:
     async def status(request: web.Request) -> web.Response:
         w, h = mirror.decoder.size
         return web.json_response({**mirror.state, "frameWidth": w, "frameHeight": h,
-                                  "framesSent": mirror.frames, "viewers": len(mirror.clients)})
+                                  "framesSent": mirror.frames, "viewers": len(mirror.clients),
+                                  "connection": remote_host() or "usb-or-wifi"})
 
     async def socket(request: web.Request) -> web.WebSocketResponse:
         ws = web.WebSocketResponse(heartbeat=20, max_msg_size=1 << 20)

@@ -63,6 +63,17 @@ The first time you connect a device, it needs to be over cable so you can accept
 
 <br clear="right">
 
+## Away from home (Tailscale)
+
+Your phone doesn't need to be near the PC. With [Tailscale](https://tailscale.com) (or another VPN) on both, Handglass connects straight to the iPhone wherever it is.
+
+1. Use Handglass once at home first. That pairs the PC with the phone for network use.
+2. Find the iPhone's address: `tailscale status` (for example `100.64.0.7`, or its name, like `my-iphone`).
+3. Check it: `handglass doctor --host 100.64.0.7`
+4. Run it: `handglass start --host 100.64.0.7`
+
+To make the Start menu app use it too, set it once: `setx HANDGLASS_HOST 100.64.0.7`
+
 ## Use it with AI agents
 
 Install the skill so your agent knows how to drive the phone safely:

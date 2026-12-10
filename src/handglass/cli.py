@@ -24,6 +24,7 @@ HELP = f"""Handglass {__version__}: your iPhone, on your Windows PC.
   handglass                    open the mirror window
   handglass start [options]    same, with options (see handglass start -h)
   handglass doctor             check every requirement and say what to fix
+  handglass start --host IP    connect straight to the iPhone, e.g. over Tailscale
 
 Scripting (Handglass must be running; coordinates are screenshot pixels or 0-1 fractions):
   handglass status             connection state and screen size
@@ -105,7 +106,8 @@ def start(args: argparse.Namespace) -> None:
         return
     except (urllib.error.URLError, OSError):
         pass
-    from .engine import data_dir
+    from .engine import data_dir, use_remote_host
+    use_remote_host(args.host)
     log_args = {"filename": data_dir() / "logs" / "handglass.log"} if args.app else {}
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s", datefmt="%H:%M:%S", **log_args)
@@ -132,9 +134,11 @@ def _later(fn, *a):
 
 # ----- doctor -----
 
-def doctor(_: argparse.Namespace) -> None:
+def doctor(args: argparse.Namespace) -> None:
     from .engine import run_pmd
 
+    if args.host:
+        return doctor_remote(args.host)
     ok = True
 
     def line(passed: bool, text: str, fix: str = "") -> None:
@@ -182,6 +186,38 @@ def doctor(_: argparse.Namespace) -> None:
     print("\nAll good: run handglass to open the mirror." if ok else "\nFix the items marked FIX, then try again.")
 
 
+def doctor_remote(host: str) -> None:
+    """Checks for a direct connection (Tailscale or another VPN) instead of USB/Wi-Fi discovery."""
+    import socket
+
+    from .engine import run_pmd, use_remote_host
+
+    print(f"Handglass {__version__} doctor (direct connection to {host})\n")
+    records = list((Path.home() / ".pymobiledevice3").glob("remote_*.plist"))
+    rows = [(bool(records), "This PC has a network pairing for the iPhone",
+             "Use Handglass once at home (cable or same Wi-Fi). That creates it.")]
+    name, _, port = host.partition(":")
+    try:
+        socket.create_connection((name, int(port or 49152)), timeout=5).close()
+        reachable = True
+    except OSError:
+        reachable = False
+    rows.append((reachable, f"iPhone answers at {name}:{port or 49152}",
+                 "Turn Tailscale on for the PC and the iPhone, and keep the iPhone awake. "
+                 "Find its address with: tailscale status"))
+    if records and reachable:
+        use_remote_host(host)
+        probe = run_pmd("developer", "core-device", "list-apps", timeout=90)
+        rows.append((probe.returncode == 0, "iPhone accepts developer requests over this connection",
+                     "Unlock the iPhone. If it still fails, connect once at home and try again."))
+    for passed, text, fix in rows:
+        print(f"  {'OK ' if passed else 'FIX'}  {text}")
+        if not passed:
+            print(f"       -> {fix}")
+    print(f"\nAll good: handglass start --host {host}" if all(r[0] for r in rows)
+          else "\nFix the items marked FIX, then try again.")
+
+
 def reveal(_: argparse.Namespace) -> None:
     from .engine import run_pmd
     result = run_pmd("amfi", "reveal-developer-mode", timeout=60)
@@ -212,12 +248,15 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--quality", type=int, default=80, help="JPEG quality 40-95 (default 80)")
     p.add_argument("--lan", action="store_true", help="allow other devices on your network (needs --password)")
     p.add_argument("--password", help="password for --lan")
+    p.add_argument("--host", default=os.environ.get("HANDGLASS_HOST"),
+                   help="reach the iPhone directly at this address, e.g. its Tailscale IP (env: HANDGLASS_HOST)")
     p.add_argument("-v", "--verbose", action="store_true")
     p.add_argument("--app", action="store_true", help=argparse.SUPPRESS)  # Start-menu mode: quit with the window
     p.set_defaults(fn=start)
 
     d = sub.add_parser("doctor", help="check the setup")
     d.add_argument("--reveal", action="store_true", help="make the Developer Mode switch appear on the iPhone")
+    d.add_argument("--host", default=os.environ.get("HANDGLASS_HOST"), help="check a direct (Tailscale) connection")
     d.set_defaults(fn=lambda a: reveal(a) if a.reveal else doctor(a))
 
     sub.add_parser("status").set_defaults(fn=lambda a: print(json.dumps(api("GET", "/api/status"), indent=2)))

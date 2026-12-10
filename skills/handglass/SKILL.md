@@ -18,6 +18,7 @@ handglass status
   `irm https://raw.githubusercontent.com/ChinesePrince07/handglass/main/install.ps1 | iex`.
 - `"state": "offline"`: run `handglass doctor` and show the user the `FIX` lines. Setup steps (cable, Trust, Developer Mode) are the user's to do.
 - `"state": "asleep"`: ask the user to unlock the phone. Never try to unlock it yourself.
+- Phone not near the PC: if both are on Tailscale, use `handglass start --no-window --host <iphone-tailscale-ip>` (from `tailscale status`); check with `handglass doctor --host <ip>`.
 
 Ready when `"state": "live"`.
 

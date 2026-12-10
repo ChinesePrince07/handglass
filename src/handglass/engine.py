@@ -35,6 +35,20 @@ def free_port() -> int:
         return s.getsockname()[1]
 
 
+HOST_ENV = "PYMOBILEDEVICE3_REMOTEPAIRING_HOST"  # every pymobiledevice3 command we run honours it
+
+
+def remote_host() -> str:
+    """The iPhone's address when connecting directly (e.g. its Tailscale IP), else ''."""
+    return os.environ.get(HOST_ENV, "")
+
+
+def use_remote_host(host: str | None) -> None:
+    """Reach the iPhone at HOST:PORT (RemotePairing, default port 49152) instead of via USB/Wi-Fi discovery."""
+    if host:
+        os.environ[HOST_ENV] = host
+
+
 def pmd_command(*args: str) -> list[str]:
     return [sys.executable, "-m", "pymobiledevice3", *args]
 
@@ -82,6 +96,12 @@ class Engine:
     def explain_failure(self) -> str:
         """Turn the engine log into one sentence a person can act on."""
         text = self.tail(60).lower()
+        host = remote_host()
+        if host and "remotepairing record" in text:
+            return "This PC has no network pairing for the iPhone yet. Use Handglass once at home (cable or same Wi-Fi), then try again."
+        if host:
+            return (f"Can't reach the iPhone at {host}. Check Tailscale (or your VPN) is on for both the PC "
+                    "and the iPhone, and keep the iPhone awake and unlocked.")
         if "no device" in text or "device not found" in text or "nodeviceconnected" in text:
             return "No iPhone found. Plug it in with a cable, unlock it and tap Trust."
         if "developer mode" in text:

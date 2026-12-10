@@ -4,7 +4,7 @@ Windows app that mirrors and controls an iPhone (iOS 27+). Python 3.11+, aiohttp
 
 ## Layout
 
-- `src/handglass/engine.py`: runs `pymobiledevice3 developer core-device display serve-web` on a loopback port.
+- `src/handglass/engine.py`: runs `pymobiledevice3 developer core-device display serve-web` on a loopback port. `--host` sets `PYMOBILEDEVICE3_REMOTEPAIRING_HOST` so every pymobiledevice3 call goes over RemotePairing (port 49152) instead of usbmux.
 - `src/handglass/server.py`: reads its HEVC stream, decodes with PyAV, serves JPEG frames on `/ws` and the `/api/*` routes.
 - `src/handglass/cli.py`: `handglass` commands; `--app` mode quits when the last window closes.
 - `src/handglass/web/`: the viewer (plain HTML/CSS/JS, no build step).
