@@ -45,25 +45,25 @@ I built Handglass because I kept getting distracted by my phone while working on
 <tr>
 <td width="50%" valign="top">
 
-**Mirror**
+**Mirror**<br>
 Live screen at up to 30 frames per second, sharp on high-DPI monitors. Rotates when the phone does.
 
-**Control**
+**Control**<br>
 Click to tap, drag to swipe, wheel to scroll, right-click for Home. Hardware buttons are one click away: Home, Lock, volume, mute, Siri.
 
-**Type**
+**Type**<br>
 Your PC keyboard becomes the iPhone keyboard. Paste text from your PC clipboard straight onto the phone.
 
 </td>
 <td width="50%" valign="top">
 
-**Screenshots**
+**Screenshots**<br>
 One click saves a full-resolution PNG to your Downloads folder.
 
-**Automate**
+**Automate**<br>
 `handglass tap`, `swipe`, `type`, `launch`, `shot` and a small HTTP API, so scripts and AI agents can use a real iPhone.
 
-**Self-healing**
+**Self-healing**<br>
 Unplug the cable, lose Wi-Fi, let the phone sleep: Handglass waits, then reconnects on its own.
 
 </td>
