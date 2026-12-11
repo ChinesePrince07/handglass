@@ -32,11 +32,14 @@ handglass swipe X1 Y1 X2 Y2 [MS]      # 0.5 0.75 0.5 0.3 scrolls down the page
 handglass type "text"                 # ASCII only; tap a text field first
 handglass press home                  # home | lock | volume-up | volume-down | mute | siri
 handglass launch "Settings"           # app name or bundle id; `handglass apps [filter]` lists them
+handglass keys cmd+a                  # key combos: cmd+a select all, cmd+c copy, cmd+v paste, cmd+z undo, cmd+shift+z redo
+handglass clipboard ["text"]          # read the iPhone clipboard, or set it
 ```
 
 - Take a new screenshot after every action. Wait ~1 s after launching an app or navigating.
 - Prefer `launch` over hunting for icons on the home screen.
-- Non-ASCII text: `POST /api/device/clipboard {"text": "..."}`, then long-press the field and tap Paste.
+- Non-ASCII text: `handglass clipboard "..."`, tap the field, then `handglass keys cmd+v`.
+- To read text off the screen exactly: select it (`keys cmd+a` in a field), `keys cmd+c`, then `handglass clipboard`.
 - To go back: swipe from the left edge (`swipe 0.01 0.5 0.6 0.5`) or tap the top-left back button.
 
 ## Rules

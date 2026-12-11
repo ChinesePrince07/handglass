@@ -33,6 +33,8 @@ Scripting (Handglass must be running; coordinates are screenshot pixels or 0-1 f
   handglass swipe X1 Y1 X2 Y2 [MS]
   handglass type "TEXT"        type ASCII text on the iPhone keyboard
   handglass press BUTTON       home, lock, volume-up, volume-down, mute, siri
+  handglass keys COMBO         key combination, e.g. "cmd+a", "cmd+c", "cmd+shift+z", "cmd+left"
+  handglass clipboard [TEXT]   print the iPhone clipboard, or set it
   handglass apps [FILTER]      list installed apps
   handglass launch APP         open an app by name or bundle id
 """
@@ -285,6 +287,15 @@ def main(argv: list[str] | None = None) -> None:
     k = sub.add_parser("type")
     k.add_argument("text")
     k.set_defaults(fn=lambda a: print(api("POST", "/api/type", {"text": a.text})))
+
+    kc = sub.add_parser("keys", help='press a key combination, e.g. "cmd+a", "cmd+c", "cmd+shift+z"')
+    kc.add_argument("combo")
+    kc.set_defaults(fn=lambda a: print(api("POST", "/api/keys", {"combo": a.combo})))
+
+    cb = sub.add_parser("clipboard", help="print the iPhone clipboard, or set it to TEXT")
+    cb.add_argument("text", nargs="?")
+    cb.set_defaults(fn=lambda a: print(api("POST", "/api/device/clipboard", {"text": a.text}) if a.text is not None
+                                       else (api("GET", "/api/device/clipboard") or {}).get("text") or ""))
 
     b = sub.add_parser("press")
     b.add_argument("button", choices=("home", "lock", "volume-up", "volume-down", "mute", "siri"))

@@ -68,12 +68,15 @@ The first time you connect a device, it needs to be over cable so you can accept
 |---|---|
 | Click / drag | Tap / swipe |
 | Mouse wheel | Scroll |
-| Right-click, <kbd>Ctrl</kbd>+<kbd>H</kbd> | Home |
 | Type | Type (click the screen first) |
+| <kbd>Ctrl</kbd>+<kbd>1</kbd> or right-click | Home |
+| <kbd>Ctrl</kbd>+<kbd>2</kbd> | App Switcher |
+| <kbd>Ctrl</kbd>+<kbd>3</kbd> | Search |
 | <kbd>Ctrl</kbd>+<kbd>L</kbd> | Lock or wake |
-| <kbd>Ctrl</kbd>+<kbd>Tab</kbd> | App Switcher |
 | <kbd>Ctrl</kbd>+<kbd>P</kbd> | Screenshot to Downloads |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>X</kbd> | Copy / cut on the iPhone, and onto your PC clipboard |
 | <kbd>Ctrl</kbd>+<kbd>V</kbd> | Paste your PC clipboard |
+| <kbd>Ctrl</kbd>+<kbd>A</kbd>, <kbd>Z</kbd>, <kbd>Shift</kbd>+<kbd>Z</kbd>, ← → … | Any ⌘ shortcut: <kbd>Ctrl</kbd> acts as the iPhone's ⌘ key, like iPhone Mirroring on a Mac |
 
 Click **More** below the phone to control volume, mute, activate Siri, open Control Center and Notifications. Close the window to quit.
 
@@ -140,6 +143,8 @@ handglass tap 0.5 0.5              # fractions of the screen, or screenshot pixe
 handglass swipe 0.5 0.75 0.5 0.3   # scroll down
 handglass type "hello"             # ASCII; use the clipboard API for other text
 handglass press home               # home lock volume-up volume-down mute siri
+handglass keys cmd+a               # any key combo: cmd+c, cmd+shift+z, cmd+left, ...
+handglass clipboard                # print the iPhone clipboard (or: handglass clipboard "text")
 handglass launch Calculator        # name or bundle id; `handglass apps` lists them
 ```
 

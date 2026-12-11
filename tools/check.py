@@ -21,7 +21,7 @@ async def client(password=None):
 
 
 async def main():
-    assert keys.chords("aB") == [[0x04], [], [0xE1, 0x05], []]  # shift held with B
+    assert keys.chords("aB") == [[0x04], [], [0xE1], [0xE1, 0x05], []]  # shift down first, then B
 
     c = await client()
     assert (await c.get("/")).status == 200
@@ -32,6 +32,7 @@ async def main():
     assert (await c.post("/api/tap", data="not json")).status == 400         # bad JSON
     assert (await c.post("/api/type", json={"text": "é"})).status == 400    # non-ASCII
     assert (await c.post("/api/tap", json={"x": 9e9, "y": 1})).status == 400 # off screen
+    assert (await c.post("/api/keys", json={"combo": "cmd+nope"})).status == 400   # bad combo
     await c.close()
 
     c = await client(password="s3cret")

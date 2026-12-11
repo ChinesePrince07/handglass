@@ -443,6 +443,18 @@ def build_app(mirror: Mirror) -> web.Application:
             await asyncio.sleep(0.02)
         return web.json_response({"ok": True, "typed": len(text)})
 
+    async def press_keys(request: web.Request) -> web.Response:
+        """Press a key combination like "cmd+a" (Command = the iPhone's ⌘) and release it."""
+        spec = (await request.json())["combo"]
+        try:
+            usages = keys.combo(spec)
+        except ValueError as exc:
+            raise web.HTTPBadRequest(text=str(exc)) from exc
+        for state in keys.press(usages):
+            await mirror.device("/key", json.dumps({"usages": state}).encode())
+            await asyncio.sleep(0.04)
+        return web.json_response({"ok": True, "combo": spec})
+
     async def screenshot(request: web.Request) -> web.Response:
         png = await asyncio.to_thread(mirror.decoder.png)
         if png is None:
@@ -483,6 +495,7 @@ def build_app(mirror: Mirror) -> web.Application:
     app.router.add_post("/api/tap", tap)
     app.router.add_post("/api/swipe", swipe)
     app.router.add_post("/api/type", type_text)
+    app.router.add_post("/api/keys", press_keys)
     app.router.add_post("/api/launch", launch)
     app.router.add_route("*", "/api/device/{what:(touch|button|key|clipboard|rotate)}", forward)
     app.on_startup.append(mirror.start)

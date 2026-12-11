@@ -208,6 +208,7 @@ const actions = {
   switcher: () => gesture(path(32768, 65300, 32768, 36000, 18), 450),
   control: () => gesture(path(58000, 300, 58000, 30000)),
   notifications: () => gesture(path(12000, 300, 12000, 40000)),
+  spotlight: async () => { await button('home'); await sleep(500); await gesture(path(32768, 22000, 32768, 42000, 10)); },  // pull down on Home = Search (iPhone has no Cmd+Space)
   shot: screenshot,
   paste: pasteClipboard,
   help: () => { help.hidden = false; },
@@ -238,13 +239,29 @@ async function screenshot() {
   toast('Screenshot saved to Downloads');
 }
 
+const CMD = 0xE3;  // HID left GUI = the iPhone's Command key
+async function chord(usages) {  // modifiers first, like a real keyboard (iOS ignores them otherwise)
+  const mods = usages.filter((u) => u >= 0xE0);
+  const states = mods.length ? [mods, usages, mods, []] : [usages, []];
+  for (const state of states) { await keysDown(state); await sleep(30); }
+}
+
+async function copyFromPhone() {  // after Ctrl+C / Ctrl+X on the iPhone, bring the text to the PC
+  try {
+    const r = await fetch('/api/device/clipboard');
+    const { text } = await r.json();
+    if (!text) return;
+    await navigator.clipboard.writeText(text);
+    toast('Copied to your PC');
+  } catch (e) { /* no text on the iPhone clipboard, or the browser refused */ }
+}
+
 async function pasteClipboard() {
   let text = '';
   try { text = await navigator.clipboard.readText(); } catch (e) { toast('Allow clipboard access to paste'); return; }
   if (!text) { toast('Your clipboard is empty'); return; }
   await send('/api/device/clipboard', { text });
-  await keysDown([0xE3, 0x19]);   // Command+V on the iPhone
-  await keysDown([]);
+  await chord([CMD, 0x19]);   // Command+V on the iPhone
   toast('Pasted on iPhone');
 }
 
@@ -273,9 +290,19 @@ window.addEventListener('keydown', (e) => {
   if (!more.hidden && e.key === 'Escape') { actions.more(); return; }
   if (e.key === '?' && document.activeElement !== canvas) { help.hidden = false; return; }
   if (e.ctrlKey && !e.altKey) {
-    const k = e.key.toLowerCase();
-    const map = { h: 'home', l: 'lock', p: 'shot', v: 'paste', tab: 'switcher' };
-    if (map[k]) { e.preventDefault(); if (!e.repeat) actions[map[k]](); return; }
+    // Handglass's own shortcuts (Ctrl+1/2/3 match iPhone Mirroring on a Mac)
+    const own = { KeyH: 'home', KeyL: 'lock', KeyP: 'shot', KeyV: 'paste', Tab: 'switcher',
+                  Digit1: 'home', Digit2: 'switcher', Digit3: 'spotlight' };
+    if (own[e.code] && !e.shiftKey) { e.preventDefault(); if (!e.repeat) actions[own[e.code]](); return; }
+    // Everything else: Ctrl is the iPhone's Command key (Ctrl+A select all, Ctrl+C copy, Ctrl+Z undo...)
+    const usage = CODE_TO_HID[e.code];
+    if (usage !== undefined && document.activeElement === canvas) {
+      e.preventDefault();
+      if (e.repeat) return;
+      chord([CMD, ...(e.shiftKey ? [0xE1] : []), usage]);
+      if (e.code === 'KeyC' || e.code === 'KeyX') setTimeout(copyFromPhone, 500);
+      return;
+    }
   }
   if (document.activeElement !== canvas) return;
   const usage = CODE_TO_HID[e.code];
