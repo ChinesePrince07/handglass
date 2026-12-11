@@ -34,6 +34,8 @@ handglass press home                  # home | lock | volume-up | volume-down | 
 handglass launch "Settings"           # app name or bundle id; `handglass apps [filter]` lists them
 handglass keys cmd+a                  # key combos: cmd+a select all, cmd+c copy, cmd+v paste, cmd+z undo, cmd+shift+z redo
 handglass clipboard ["text"]          # read the iPhone clipboard, or set it
+handglass keys cmd+a                  # key combos: cmd+a select all, cmd+c copy, cmd+v paste, cmd+z undo, cmd+shift+z redo
+handglass clipboard ["text"]          # read the iPhone clipboard, or set it
 ```
 
 - Take a new screenshot after every action. Wait ~1 s after launching an app or navigating.
