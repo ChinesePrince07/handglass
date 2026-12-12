@@ -25,6 +25,7 @@ HELP = f"""Handglass {__version__}: your iPhone, on your Windows PC.
   handglass start [options]    same, with options (see handglass start -h)
   handglass doctor             check every requirement and say what to fix
   handglass start --host IP    connect straight to the iPhone, e.g. over Tailscale
+  handglass release            free the iPhone's camera if an older Handglass left it blocked
 
 Scripting (Handglass must be running; coordinates are screenshot pixels or 0-1 fractions):
   handglass status             connection state and screen size
@@ -225,6 +226,40 @@ def doctor_remote(host: str) -> None:
           else "\nFix the items marked FIX, then try again.")
 
 
+def release(args: argparse.Namespace) -> None:
+    """Open and cleanly close one device session, freeing an iPhone left blocked by an old hard kill."""
+    import asyncio
+
+    import aiohttp
+
+    from .engine import Engine, use_remote_host
+
+    try:
+        urllib.request.urlopen(f"http://127.0.0.1:{args.port}/api/status", timeout=3).close()
+        running = True
+    except urllib.error.HTTPError:
+        running = True  # answering (e.g. password-protected)
+    except (urllib.error.URLError, OSError):
+        running = False
+    if running:
+        sys.exit(f"handglass: Handglass is running on port {args.port} and owns the iPhone. Close it first; "
+                 "it releases the iPhone when it closes.")
+    use_remote_host(args.host)
+
+    async def go() -> bool:
+        engine = Engine()
+        await engine.start()
+        try:
+            async with aiohttp.ClientSession() as session:
+                return await engine.wait_ready(session, 45) is not None
+        finally:
+            await engine.stop()
+
+    if not asyncio.run(go()):
+        sys.exit("handglass: could not reach the iPhone. Run `handglass doctor` to find out why.")
+    print("Released the iPhone's screen-sharing session.")
+
+
 def reveal(_: argparse.Namespace) -> None:
     from .engine import run_pmd
     result = run_pmd("amfi", "reveal-developer-mode", timeout=60)
@@ -265,6 +300,11 @@ def main(argv: list[str] | None = None) -> None:
     d.add_argument("--reveal", action="store_true", help="make the Developer Mode switch appear on the iPhone")
     d.add_argument("--host", default=os.environ.get("HANDGLASS_HOST"), help="check a direct (Tailscale) connection")
     d.set_defaults(fn=lambda a: reveal(a) if a.reveal else doctor(a))
+
+    r = sub.add_parser("release", help="free an iPhone whose camera stays blocked after an older Handglass")
+    r.add_argument("--port", type=int, default=DEFAULT_PORT, help="refuse if Handglass is running on this port")
+    r.add_argument("--host", default=os.environ.get("HANDGLASS_HOST"), help="reach the iPhone at this address")
+    r.set_defaults(fn=release)
 
     sub.add_parser("status").set_defaults(fn=lambda a: print(json.dumps(api("GET", "/api/status"), indent=2)))
 

@@ -3,6 +3,9 @@
 """
 import asyncio
 import base64
+import subprocess
+import sys
+import time
 
 from aiohttp.test_utils import TestClient, TestServer
 
@@ -42,6 +45,29 @@ async def main():
     assert (await c.get("/api/status", headers={"Authorization": bad})).status == 401
     assert (await c.get("/api/status", headers={"Authorization": good})).status == 200
     await c.close()
+
+    # The engine's stdin watcher turns "stop" into a clean shutdown (finally blocks run).
+    child = (
+        "import asyncio\n"
+        "from handglass.engine_main import watch_stdin\n"
+        "async def main():\n"
+        "    try:\n"
+        "        await asyncio.Event().wait()\n"
+        "    finally:\n"
+        "        print('cleaned', flush=True)\n"
+        "watch_stdin()\n"
+        "try:\n"
+        "    asyncio.run(main())\n"
+        "except KeyboardInterrupt:\n"
+        "    pass\n"
+    )
+    p = subprocess.Popen([sys.executable, "-c", child], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    time.sleep(1)  # let it reach the wait
+    try:
+        out, _ = p.communicate("stop\n", timeout=5)
+    finally:
+        p.kill()
+    assert "cleaned" in out, out
     print("ok")
 
 

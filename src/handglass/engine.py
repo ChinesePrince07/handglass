@@ -97,7 +97,7 @@ class Engine:
         self.process = await asyncio.create_subprocess_exec(
             sys.executable, "-m", "handglass.engine_main", "developer", "core-device", "display", "serve-web",
             "--bind", "127.0.0.1", "--http-port", str(self.port), "--no-audio",
-            stdout=logfile, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+            stdout=logfile, stderr=subprocess.STDOUT, stdin=asyncio.subprocess.PIPE,  # "stop" or EOF = clean exit
             # remote links (Tailscale, cellular) lose packets for seconds at a time: be patient
             env=dict(os.environ, PYTHONUTF8="1", **({} if not remote_host() or "HANDGLASS_STALL_SECS" in os.environ
                                                     else {"HANDGLASS_STALL_SECS": "12"})),
@@ -156,13 +156,28 @@ class Engine:
             self.process = None
             return
         assert self.process is not None
+        # Graceful first: the engine's own shutdown releases the iPhone's camera and microphone.
+        if self.process.stdin is not None:
+            with contextlib.suppress(OSError, RuntimeError):
+                self.process.stdin.write(b"stop\n")
+                await self.process.stdin.drain()
+            with contextlib.suppress(OSError, RuntimeError):
+                self.process.stdin.close()
+        with contextlib.suppress(asyncio.TimeoutError):
+            await asyncio.wait_for(self.process.wait(), 12)
+        if not self.alive():
+            log.info("device engine stopped cleanly")
+            self.process = None
+            return
+        log.warning("device engine did not stop within 12 s; killing it")
         pid = self.process.pid
         # pymobiledevice3 holds device tunnels in child processes; end the whole tree.
         if sys.platform == "win32":
             subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], capture_output=True,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         else:
-            self.process.terminate()
+            with contextlib.suppress(ProcessLookupError):
+                self.process.kill()
         with contextlib.suppress(asyncio.TimeoutError, ProcessLookupError):
             await asyncio.wait_for(self.process.wait(), 5)
         self.process = None

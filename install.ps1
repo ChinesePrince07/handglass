@@ -20,6 +20,20 @@ if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
 # 2. Handglass itself (a uv "tool": its own private environment, on your PATH).
 Say '  Installing Handglass...'
 # Upgrading: a running Handglass locks its own files, so close it first.
+# Close only the launchers. The device engine sees its stdin close and shuts down by itself,
+# which releases the iPhone's camera; force-killing it would leave the camera blocked.
+$launcher = '\\handglass(-app)?\.exe'
+$engine = 'handglass\.engine_main'
+Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -match $launcher -and $_.CommandLine -notmatch $engine } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+$deadline = (Get-Date).AddSeconds(15)
+do {
+    Start-Sleep -Milliseconds 500
+    $left = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+              Where-Object { $_.CommandLine -match $engine })
+} while ($left.Count -gt 0 -and (Get-Date) -lt $deadline)
+# Anything still holding Handglass files after that is stuck: force it.
 Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
     Where-Object { $_.CommandLine -match 'uv\\tools\\handglass\\|\\handglass(-app)?\.exe' } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
