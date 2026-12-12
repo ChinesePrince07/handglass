@@ -118,6 +118,9 @@ class Engine:
         """Turn the engine log into one sentence a person can act on."""
         text = self.tail(60).lower()
         host = remote_host()
+        if "camera or microphone is in use" in text or "9022" in text:
+            return ("An app on the iPhone (like Camera or Voice Memos) is using the camera or microphone. "
+                    "Close it; iOS can't share the screen and use them at the same time.")
         if host and "remotepairing record" in text:
             return "This PC has no network pairing for the iPhone yet. Use Handglass once at home (cable or same Wi-Fi), then try again."
         if host:

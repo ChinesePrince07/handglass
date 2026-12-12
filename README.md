@@ -168,7 +168,7 @@ Start with `handglass doctor`. Then:
 - **Wrong characters when typing**: iPhone **Settings → General → Keyboard → Hardware Keyboard**, pick your layout.
 - **iPhone keyboard missing**: while you type from the PC, iOS treats it as a hardware keyboard and hides the on-screen one, like with a Bluetooth keyboard. It comes back after Handglass reconnects.
 - **Keeps freezing after many reconnects**: restart the iPhone. Its screen-sharing service can get stuck.
-- **Camera not working after using Handglass**: run `handglass release` (older versions didn't release the camera when closing).
+- **Camera or microphone not working after using Handglass**: run `handglass release` (versions before 1.4.1 didn't release them when closing). While Handglass is connected, iOS blocks the camera and microphone by design.
 - **Slow or choppy**: try using a cable. Handglass sends full resolution at up to 60 fps by default; on a slow PC or link, lower it: `handglass start --max-height 1600 --fps 30`.
 - **Logs**: `%LOCALAPPDATA%\Handglass\logs` on Windows, `~/.local/share/Handglass/logs` on Linux (attach to issues).
 
